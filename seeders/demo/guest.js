@@ -48,9 +48,20 @@ const passwordFor = (date = new Date()) => {
   return `${GUEST_WORD}.${day}.${month}`;
 };
 
+// The password the database actually holds right now. Set by resetGuest and by
+// nothing else.
+//
+// The login screen used to compute today's password on every request, while the
+// database only changed at the 04:00 reset. On a host running in UTC that left
+// a window every day — midnight to four, which is the evening in Colombia —
+// where the screen printed tomorrow's password for an account still holding
+// today's, and every attempt with the printed credentials failed. Showing what
+// was stored, rather than what the date implies, closes that for good.
+let issued = null;
+
 /** What the login screen shows. Absent outside development, which is the point. */
 const guest = () =>
-  demoAllowed() ? { email: GUEST_EMAIL, password: passwordFor() } : null;
+  demoAllowed() && issued ? { email: GUEST_EMAIL, password: issued } : null;
 
 /**
  * Everything this one account owns, in the order the foreign keys allow.
@@ -130,6 +141,8 @@ const resetGuest = async ({ force = false } = {}) => {
     verified: true,
     phone: "3001112233",
   });
+
+  issued = password;
 
   console.log(
     "\x1b[34mDEMO:\x1b[0m",
